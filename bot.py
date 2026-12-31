@@ -115,18 +115,18 @@ class TelegramAIBot:
 
     async def start_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._is_authorized(update):
-            await self._send_reply(update, "Pasensya, wala kay permission mogamit ani nga bot.")
+            await self._send_reply(update, "Sorry, you don't have permission to use this bot.")
             return
         user = update.effective_user
         name = user.first_name if user else "friend"
         await self._send_reply(
             update,
-            f"Kumusta, {name}! Ako ang imong AI assistant.\n\n"
-            "Ipadala lang ang imong pangutana o litrato (photo) ug tubagon tika.\n\n"
+            f"Hi, {name}! I'm your AI assistant.\n\n"
+            "Just send me your question or a photo and I'll reply.\n\n"
             "Commands:\n"
-            "/clear - I-reset ang memory sa atong chat\n"
-            "/model - Tan-awa ang gigamit nga AI model\n"
-            "/help - Tabang ug lista sa commands",
+            "/clear - Reset our chat memory\n"
+            "/model - View the active AI model\n"
+            "/help - Help and command list",
         )
 
     async def help_cmd(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -134,13 +134,13 @@ class TelegramAIBot:
             return
         await self._send_reply(
             update,
-            "Mga mahimo nako:\n"
-            "- Makig-chat ug mahinumdom sa atong conversation\n"
-            "- Mobasa ug mosabot og litrato (send photo + caption)\n"
-            "- Motubag sa Bisaya, Tagalog, English, o ubang pinulongan\n\n"
+            "What I can do:\n"
+            "- Chat and remember our conversation\n"
+            "- Read and understand photos (send photo + optional caption)\n"
+            "- Reply in English, Cebuano/Bisaya, Tagalog, or other languages\n\n"
             "Commands:\n"
             "/start - Start message\n"
-            "/clear - Sugod og bag-ong conversation\n"
+            "/clear - Start a new conversation\n"
             "/model - Active Gemini model",
         )
 
@@ -157,11 +157,11 @@ class TelegramAIBot:
             return
         async with self.locks[user.id]:
             self.chats.pop(user.id, None)
-        await self._send_reply(update, "Na-clear na ang imong chat history. Sugod ta og bag-o!")
+        await self._send_reply(update, "Your chat history has been cleared. Let's start fresh!")
 
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._is_authorized(update):
-            await self._send_reply(update, "Pasensya, private kini nga bot.")
+            await self._send_reply(update, "Sorry, this is a private bot.")
             return
 
         message = update.effective_message
@@ -180,7 +180,7 @@ class TelegramAIBot:
                 largest_photo = message.photo[-1]
                 tg_file = await largest_photo.get_file()
                 image_bytes = bytes(await tg_file.download_as_bytearray())
-                caption = message.caption or "Unsay naa ani nga litrato? I-explain."
+                caption = message.caption or "What is in this image? Please explain."
                 content = [
                     types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
                     caption,
@@ -190,7 +190,7 @@ class TelegramAIBot:
             else:
                 await self._send_reply(
                     update,
-                    "Text o litrato (photo) pa lang akong madawat karon.",
+                    "I can only accept text messages or photos right now.",
                 )
                 return
 
@@ -198,14 +198,14 @@ class TelegramAIBot:
                 chat = self._get_or_create_chat(user.id)
                 response = await chat.send_message(content)
 
-            reply_text = response.text or "Wala koy nadawat nga text response gikan sa AI."
+            reply_text = response.text or "I didn't receive a text response from the AI."
             await self._send_reply(update, reply_text)
 
         except Exception:
             logger.exception("Error handling message for user_id=%s", user.id)
             await self._send_reply(
                 update,
-                "Naay error sa pagtubag. Palihug sulayi pag-usab taod-taod.",
+                "Something went wrong while replying. Please try again in a moment.",
             )
 
 
